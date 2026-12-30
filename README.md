@@ -35,3 +35,11 @@ npm run build    # 产物在 dist/
 ## 出处与许可
 
 菜单结构（综合监控/定位监控/轨迹回放、作业道路、作业班次、车辆管理等）参考了开源项目 [FE-lzy/huanwei-el](https://github.com/FE-lzy/huanwei-el)（MIT License）。原项目基于 Vue 2 + Element UI + vue-cli 3，依赖 node-sass 等旧组件，在当前 Node 环境下不易运行，因此本演示使用 Vite + Vue 3 重新实现，未直接复用其代码。原项目许可证保留在 [LICENSE](./LICENSE)。
+
+## 版本备份
+
+- 旧版源码：git tag v1
+- 旧版演示地址：https://0810-ou.github.io/zht-sanitation-demo/v1/
+- 轨迹使用的道路坐标来自 OpenStreetMap contributors（ODbL）。
+
+除樟实集团保洁项目、东进生态绿化保洁供应商库等公开信息外，客户和项目均为匿名示例，运营数据均为模拟数据。

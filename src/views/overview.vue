@@ -2,7 +2,7 @@
   <div>
     <div class="page-head">
       <div><h2>工作台总览</h2><p>樟木头及周边项目 · 今日运营态势一屏掌握</p></div>
-      <el-radio-group v-model="range" size="small"><el-radio-button value="d">今日</el-radio-button><el-radio-button value="w">本周</el-radio-button><el-radio-button value="m">本月</el-radio-button></el-radio-group>
+      <span class="muted">数据截至 2026-12-30 16:47</span>
     </div>
     <div class="grid kpis k6">
       <div class="card kpi" v-for="k in kpis" :key="k.label">
@@ -23,7 +23,7 @@
           <el-timeline-item v-for="a in alerts" :key="a.t" :type="a.type" :timestamp="a.time">{{ a.t }}</el-timeline-item>
         </el-timeline>
       </div>
-      <div class="card"><h3>各项目人员到岗率 <span class="sub">今日</span></h3><div ref="att" class="chart sm"></div></div>
+      <div class="card"><h3>各项目人员到岗率 <span class="sub">今日</span></h3><div ref="att" class="chart" style="height:300px"></div></div>
       <div class="card">
         <h3>项目经营速览 <span class="sub">本月</span></h3>
         <el-table :data="proj" size="small">
@@ -39,49 +39,47 @@
 <script setup>
 import { ref } from 'vue'
 import { useChart, palette } from '../useChart'
-const range = ref('d')
+import { projects, totals as T, orders, todayOrders, orderDays, vehicles, vehicleOnline, robots, sum, n, wan, pct } from '../data'
+const late = todayOrders.find((o) => o.overdue && o.status !== '已闭环') || todayOrders.find((o) => o.overdue)
 const kpis = [
-  { label: '在管项目', value: 18, unit: '个', delta: '六大板块全覆盖', icon: 'OfficeBuilding', color: '#0f9d6e' },
-  { label: '今日在岗人员', value: 426, unit: '/ 451', delta: '到岗率 94.5%', cls: 'up', icon: 'User', color: '#2f7cf6' },
-  { label: '今日工单', value: 63, unit: '单', delta: '已闭环 51 · 超时 4', cls: 'down', icon: 'Tickets', color: '#f59e0b' },
-  { label: '作业车辆在线', value: 27, unit: '/ 31', delta: '离线 2 · 维修 2', icon: 'Van', color: '#14b8a6' },
-  { label: '机器人运行', value: 12, unit: '/ 14 台', delta: '今日清扫 38,600 ㎡', icon: 'Cpu', color: '#8b5cf6' },
-  { label: '本月回款率', value: '86.2', unit: '%', delta: '逾期应收 41.8 万', cls: 'down', icon: 'Wallet', color: '#e5484d' },
+  { label: '在管项目', value: T.projects, unit: '个', delta: '覆盖六大业务板块', icon: 'OfficeBuilding', color: '#0f9d6e' },
+  { label: '今日在岗人员', value: T.actual, unit: '/ ' + T.contract, delta: '到岗率 ' + pct(T.actual, T.contract) + '%（含替班）', cls: 'up', icon: 'User', color: '#2f7cf6' },
+  { label: '今日工单', value: todayOrders.length, unit: '单', delta: '已闭环 ' + todayOrders.filter(o=>o.status==='已闭环').length + ' · 超时 ' + todayOrders.filter(o=>o.overdue).length, cls: 'down', icon: 'Tickets', color: '#f59e0b' },
+  { label: '作业车辆在线', value: vehicleOnline, unit: '/ ' + vehicles.length, delta: '离线 ' + vehicles.filter(v=>v.status==='离线').length + ' · 维修 ' + vehicles.filter(v=>v.status==='维修').length, icon: 'Van', color: '#14b8a6' },
+  { label: '清洁机器人', value: robots.filter(r=>r.status!=='故障').length, unit: '/ ' + robots.length + ' 台可用', delta: '今日清扫 ' + n(sum(robots,'areaN')) + ' ㎡', icon: 'Cpu', color: '#8b5cf6' },
+  { label: '本月回款率', value: pct(T.got, T.income), unit: '%', delta: '逾期应收 ' + wan(T.overdue) + ' 万', cls: 'down', icon: 'Wallet', color: '#e5484d' },
 ]
 const alerts = [
-  { t: 'GD-20261230-017 樟木头大道垃圾堆积超时 46 分钟，已升级至项目主管', time: '10:42', type: 'danger' },
-  { t: '樟实保洁项目 夜班缺岗 2 人，已安排替班人员 3 名', time: '09:15', type: 'warning' },
-  { t: 'B-03 地块 修剪周期到期，待派养护任务', time: '08:50', type: 'primary' },
-  { t: '清扫机器人 R-07 电量低并报故障码 E12，已转维保', time: '08:12', type: 'warning' },
-  { t: '派遣客户「某电子厂」11 月对账单待客户确认', time: '昨日', type: 'info' },
+  { t: orders[0].desc.slice(0, 26) + '……待派单', time: orders[0].created, type: 'warning' },
+  { t: late.id + ' ' + late.road + late.type + '，超时 ' + late.over + '，已升级至' + late.escalate, time: late.created, type: 'danger' },
+  { t: '樟实集团保洁项目：2 人请假，已安排 1 人替班，另 1 人待替班确认', time: '12-30 09:17', type: 'warning' },
+  { t: '清扫机器人 R-07 报故障码 E12（边刷电机异常），已转维保', time: '12-30 09:08', type: 'warning' },
+  { t: '绿化地块 B-03（柏峰路分车带）修剪已逾期，待安排补做', time: '12-30 08:26', type: 'primary' },
+  { t: '某物流仓储客户 C 的 12 月派遣对账单待客户确认', time: '12-29 17:38', type: 'info' },
 ]
-const proj = [
-  { name: '樟实保洁项目', margin: '18.6%', recv: '已回款' },
-  { name: '市政道路清扫一标', margin: '14.2%', recv: '部分' },
-  { name: '园区绿化养护', margin: '22.4%', recv: '已回款' },
-  { name: '写字楼物业', margin: '16.9%', recv: '逾期' },
-  { name: '机器人租赁', margin: '31.5%', recv: '已回款' },
-]
+const proj = projects.map(p => ({ name: p.short, margin: pct(p.profit,p.income)+'%', recv: p.rs }))
+const bizNames = ['清洁保洁','市政环卫','劳务派遣','物业管理','园林绿化','机器人租售']
 const trend = ref(), pie = ref(), att = ref()
 useChart(trend, () => ({
   color: palette, tooltip: { trigger: 'axis' }, legend: { top: 0 }, grid: { left: 40, right: 20, top: 36, bottom: 30 },
-  xAxis: { type: 'category', data: ['12-24', '12-25', '12-26', '12-27', '12-28', '12-29', '12-30'] },
-  yAxis: { type: 'value' },
+  xAxis: { type: 'category', data: orderDays.map(d=>d.label) },
+  yAxis: { type: 'value', minInterval: 1 },
   series: [
-    { name: '新增', type: 'bar', barWidth: 14, data: [58, 62, 55, 70, 66, 61, 63], itemStyle: { borderRadius: [4, 4, 0, 0] } },
-    { name: '闭环', type: 'line', smooth: true, data: [55, 60, 52, 64, 63, 58, 51] },
-    { name: '超时', type: 'line', smooth: true, data: [3, 2, 4, 6, 3, 2, 4] },
+    { name: '新增', type: 'bar', barWidth: 14, data: orderDays.map(d=>d.total), itemStyle: { borderRadius: [4,4,0,0] } },
+    { name: '闭环', type: 'line', smooth: true, data: orderDays.map(d=>d.closed) },
+    { name: '超时', type: 'line', smooth: true, data: orderDays.map(d=>d.overdue) },
   ],
 }))
 useChart(pie, () => ({
-  color: palette, tooltip: { trigger: 'item', formatter: '{b}: {d}%' }, legend: { bottom: 0 },
-  series: [{ type: 'pie', radius: ['45%', '70%'], center: ['50%', '45%'], label: { formatter: '{b}\n{d}%' },
-    data: [{ name: '清洁保洁', value: 35 }, { name: '市政环卫', value: 24 }, { name: '劳务派遣', value: 16 }, { name: '物业管理', value: 11 }, { name: '园林绿化', value: 9 }, { name: '机器人租售', value: 5 }] }],
+  color: palette, tooltip: { trigger: 'item', formatter: (x)=>x.name+'：'+wan(x.value)+' 万元（'+x.percent+'%）' }, legend: { bottom: 0 },
+  series: [{ type: 'pie', radius: ['45%', '67%'], center: ['50%', '44%'], label: { show: false },
+    data: bizNames.map(b=>({name:b,value:sum(projects.filter(p=>p.biz===b),'income')})) }],
 }))
+const rp = [...projects].reverse()
 useChart(att, () => ({
-  color: ['#0f9d6e'], grid: { left: 100, right: 30, top: 10, bottom: 24 },
+  color: ['#0f9d6e'], grid: { left: 86, right: 48, top: 10, bottom: 24 },
   xAxis: { type: 'value', max: 100, axisLabel: { formatter: '{value}%' } },
-  yAxis: { type: 'category', data: ['机器人运维', '写字楼物业', '园区绿化', '派遣驻厂', '市政一标', '樟实保洁'] },
-  series: [{ type: 'bar', barWidth: 12, data: [100, 92, 96, 93, 95, 94], label: { show: true, position: 'right', formatter: '{c}%' }, itemStyle: { borderRadius: 6 } }],
+  yAxis: { type: 'category', data: rp.map(p=>p.short) },
+  series: [{ type: 'bar', barWidth: 12, data: rp.map(p=>Number(pct(p.actual,p.contract))), label: { show: true, position: 'right', formatter: '{c}%' }, itemStyle: { borderRadius: 6 } }],
 }))
 </script>

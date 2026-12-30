@@ -4,7 +4,7 @@
       <div class="brand">
         <div class="logo">兆</div>
         <div>
-          <div class="brand-name">兆禾田智慧环卫</div>
+          <div class="brand-name">兆禾田智慧环卫工作台</div>
           <div class="brand-sub">综合运营工作台</div>
         </div>
       </div>
@@ -29,14 +29,14 @@
           <b>{{ route.meta.title }}</b>
         </div>
         <div class="top-right">
-          <el-tag type="warning" effect="dark" round>演示版 · 模拟数据</el-tag>
           <span class="clock">{{ now }}</span>
-          <el-badge :value="3" class="bell"><el-icon :size="18"><Bell /></el-icon></el-badge>
+          <el-badge :value="todayOrders.filter(o => o.overdue).length" class="bell"><el-icon :size="18"><Bell /></el-icon></el-badge>
           <div class="user"><el-avatar :size="30" style="background:#0f9d6e">管</el-avatar><span>运营管理员</span></div>
         </div>
       </header>
       <main class="content">
         <router-view />
+        <footer class="demo-foot">演示环境 · 页面数据为模拟数据，仅供功能演示</footer>
       </main>
     </div>
   </div>
@@ -47,6 +47,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import * as Icons from '@element-plus/icons-vue'
 import { menus } from './router'
+import { todayOrders } from './data'
 const route = useRoute()
 const biz = ['市政环卫', '清洁保洁', '园林绿化', '劳务派遣', '物业管理', '机器人租售']
 const now = ref('')

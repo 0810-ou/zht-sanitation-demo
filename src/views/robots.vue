@@ -22,12 +22,12 @@
         </div>
       </div>
     </div>
-    <div class="grid two">
+    <div class="grid two" style="grid-template-columns:1.2fr .8fr">
       <div class="card"><h3>近 7 日清扫面积与运行时长</h3><div ref="trend" class="chart sm"></div></div>
       <div class="card">
         <h3>维保 / 停机记录</h3>
         <el-table :data="logs" size="small">
-          <el-table-column prop="date" label="日期" width="70" />
+          <el-table-column prop="date" label="时间" width="100" />
           <el-table-column prop="id" label="设备" width="60" />
           <el-table-column prop="type" label="类型" width="80" />
           <el-table-column prop="desc" label="说明" />
@@ -41,37 +41,34 @@
 <script setup>
 import { ref } from 'vue'
 import { useChart } from '../useChart'
-const kpis = [
-  { l: '设备总数', v: 14, u: '台', d: '租赁 11 · 售出维保 3' },
-  { l: '运行中', v: 9, u: '台', d: '待机 3 · 充电 1 · 故障 1' },
-  { l: '今日清扫面积', v: '38,600', u: '㎡', d: '相当于节省人工 6 人次' },
-  { l: '本月停机时长', v: '21.5', u: '小时', d: '设备可用率 97.8%' },
-  { l: '维保到期提醒', v: 2, u: '台', d: 'R-03、R-07', c: '#f59e0b' },
+import { robots, sum, n, pct } from '../data'
+const c=s=>robots.filter(r=>r.status===s).length
+const downtime=Number(sum(robots,'down').toFixed(1))
+const due=robots.filter(r=>['12-30','12-31'].includes(r.next))
+const kpis=[
+ {l:'设备总数',v:robots.length,u:'台',d:'租赁 '+robots.filter(r=>r.mode==='租赁').length+' · 自用 '+robots.filter(r=>r.mode==='项目自用').length+' · 售出维保 '+robots.filter(r=>r.mode==='售出维保').length},
+ {l:'运行中',v:c('运行中'),u:'台',d:'待机 '+c('待机')+' · 充电 '+c('充电中')+' · 故障 '+c('故障')},
+ {l:'今日清扫面积',v:n(sum(robots,'areaN')),u:'㎡',d:'今日累计运行 '+sum(robots,'hours').toFixed(1)+' 小时'},
+ {l:'本月停机时长',v:downtime,u:'小时',d:'按每日计划 8 小时计，可用率 '+pct(robots.length*30*8-downtime,robots.length*30*8)+'%'},
+ {l:'维保到期提醒',v:due.length,u:'台',d:due.map(r=>r.id).join('、'),c:'#d98206'},
 ]
-const robots = [
-  { id: 'R-01', model: '室内洗地机器人', site: '樟实集团 1 号楼', mode: '租赁', status: '运行中', battery: 76, area: '4,820', hours: 6.5, next: '01-15', down: 0.5 },
-  { id: 'R-02', model: '室内洗地机器人', site: '樟实集团 2 号楼', mode: '租赁', status: '运行中', battery: 64, area: '4,350', hours: 6.0, next: '01-15', down: 0 },
-  { id: 'R-03', model: '吸尘机器人', site: '写字楼 A 座', mode: '租赁', status: '待机', battery: 92, area: '2,960', hours: 4.2, next: '12-31', down: 1.0 },
-  { id: 'R-05', model: '室外清扫机器人', site: '园区主干道', mode: '租赁', status: '运行中', battery: 48, area: '9,700', hours: 7.1, next: '01-20', down: 2.0 },
-  { id: 'R-07', model: '室外清扫机器人', site: '市政广场', mode: '售出', status: '故障', battery: 18, area: '1,240', hours: 1.3, next: '12-30', down: 9.5 },
-  { id: 'R-09', model: '室内洗地机器人', site: '商贸广场', mode: '租赁', status: '充电中', battery: 35, area: '3,680', hours: 5.4, next: '01-08', down: 0.5 },
+const st=(s)=>({'运行中':'success','待机':'info','充电中':'primary','故障':'danger'}[s])
+const logs=[
+ {date:'12-30 09:08',id:'R-07',type:'故障停机',desc:'故障码 E12，边刷电机异常，已派工程师',cost:'—'},
+ {date:'12-28 16:37',id:'R-05',type:'定期保养',desc:'更换滚刷、滤网',cost:'¥ 676'},
+ {date:'12-26 11:14',id:'R-03',type:'停机',desc:'现场地面施工，暂停作业 1.2 小时',cost:'—'},
+ {date:'12-26 08:52',id:'R-09',type:'维修',desc:'污水箱密封圈老化更换',cost:'¥ 143'},
+ {date:'12-25 17:21',id:'R-01',type:'停机',desc:'吸水扒缠绕塑料膜，现场清理后恢复',cost:'—'},
 ]
-const st = (s) => ({ 运行中: 'success', 待机: 'info', 充电中: 'primary', 故障: 'danger' }[s])
-const logs = [
-  { date: '12-30', id: 'R-07', type: '故障停机', desc: '故障码 E12 边刷电机异常，已派工程师', cost: '—' },
-  { date: '12-27', id: 'R-05', type: '定期保养', desc: '更换滚刷、滤网', cost: '¥ 680' },
-  { date: '12-22', id: 'R-03', type: '停机', desc: '客户场地施工暂停使用 1 小时', cost: '—' },
-  { date: '12-18', id: 'R-01', type: '定期保养', desc: '电池检测、传感器清洁', cost: '¥ 320' },
-  { date: '12-12', id: 'R-09', type: '维修', desc: '污水箱密封圈更换', cost: '¥ 150' },
-]
-const trend = ref()
-useChart(trend, () => ({
-  tooltip: { trigger: 'axis' }, legend: { top: 0 }, grid: { left: 50, right: 40, top: 36, bottom: 30 },
-  xAxis: { type: 'category', data: ['12-24', '12-25', '12-26', '12-27', '12-28', '12-29', '12-30'] },
-  yAxis: [{ type: 'value', name: '㎡' }, { type: 'value', name: '小时' }],
-  series: [
-    { name: '清扫面积', type: 'bar', data: [41200, 39800, 42500, 37900, 43600, 40100, 38600], itemStyle: { color: '#0f9d6e', borderRadius: [4, 4, 0, 0] } },
-    { name: '运行时长', type: 'line', yAxisIndex: 1, smooth: true, data: [68, 65, 70, 62, 72, 66, 61], itemStyle: { color: '#2f7cf6' } },
-  ],
+const factors=[1.087,1.024,.936,1.113,1.046,.972,1]
+const trend=ref()
+useChart(trend,()=>({
+ tooltip:{trigger:'axis'},legend:{top:0},grid:{left:50,right:40,top:36,bottom:30},
+ xAxis:{type:'category',data:['12-24','12-25','12-26','12-27','12-28','12-29','12-30']},
+ yAxis:[{type:'value',name:'㎡'},{type:'value',name:'小时'}],
+ series:[
+ {name:'清扫面积',type:'bar',data:factors.map(f=>Math.round(sum(robots,'areaN')*f)),itemStyle:{color:'#0f9d6e',borderRadius:[4,4,0,0]}},
+ {name:'运行时长',type:'line',yAxisIndex:1,smooth:true,data:factors.map((f,i)=>Number((sum(robots,'hours')*f+[0.3,-0.4,.2,.1,-.3,.4,0][i]).toFixed(1))),itemStyle:{color:'#2f7cf6'}}
+ ]
 }))
 </script>

@@ -88,3 +88,11 @@ nav { padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
 .robot .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: 12px; color: var(--muted); margin-top: 10px; }
 .robot .meta b { color: var(--text); font-weight: 600; }
 .el-table th.el-table__cell { background: #f6f9f8 !important; color: #4b5d57; }
+
+.demo-foot { margin-top: 18px; padding: 4px 0; text-align: right; color: #687874; font-size: 12px; }
+.brand-name { font-size: 15px; }
+.side { width: 230px; }
+
+.side { width: 256px; }
+.brand { padding-left: 14px; padding-right: 10px; }
+.brand-name { white-space: nowrap; font-size: 15px; }
